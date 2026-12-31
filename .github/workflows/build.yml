@@ -17,15 +17,12 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Find index.html and prepare Capacitor
+      - name: Prepare web directory and Capacitor
         run: |
-          INDEX_PATH=$(find . -name "index.html" -not -path "./node_modules/*" | head -n 1)
-          GAME_DIR=$(dirname "$INDEX_PATH")
-          echo "O'yin topilgan papka: $GAME_DIR"
-          if [ "$GAME_DIR" != "./www" ]; then
-            mkdir -p www
-            cp -r "$GAME_DIR"/* www/
-          fi
+          mkdir -p game_build
+          cp -r index.html assets game_build/ 2>/dev/null || cp -r *.html *.js *.css assets game_build/ 2>/dev/null || true
+          rm -rf www
+          mv game_build www
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "MiamiStreets" "com.miamistreets.game" --web-dir="www"
