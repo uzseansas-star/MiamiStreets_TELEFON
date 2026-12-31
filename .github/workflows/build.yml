@@ -17,10 +17,17 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Capacitor dependencies
+      - name: Prepare web directory and Capacitor
         run: |
+          if [ ! -d "www" ]; then
+            mkdir -p www
+            cp -r index.html assets www/ 2>/dev/null || true
+          fi
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "MiamiStreets" "com.miamistreets.game" --web-dir="www"
+          npx cap add android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="landscape"/g' android/app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
