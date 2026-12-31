@@ -7,7 +7,62 @@ on:
 
 jobs:
   build:
+    runs-on:name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Find game files and prepare Capacitor
+        run: |
+          INDEX_FILE=$(find . -type f -name "index.html" -not -path "./node_modules/*" -not -path "./.git/*" | head -n 1)
+          if [ -z "$INDEX_FILE" ]; then
+            echo "XATO: Repository ichida umuman index.html fayli topilmadi!"
+            exit 1
+          fi
+          GAME_DIR=$(dirname "$INDEX_FILE")
+          echo "O'yin topildi: $GAME_DIR"
+          mkdir -p /tmp/game_files
+          cp -r "$GAME_DIR"/. /tmp/game_files/
+          rm -rf www
+          mv /tmp/game_files www
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "MiamiStreets" "com.miamistreets.game" --web-dir="www"
+          npx cap add android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="landscape"/g' android/app/src/main/AndroidManifest.xml
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiamiStreets-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+ ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
